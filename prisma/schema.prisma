@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  borrowers    Borrower[]
+  settings     Settings?
+  webhookEvents WebhookEvent[]
+}
+
+enum BorrowerStatus {
+  AWAITING_FIRST_CALL
+  CONTACTED_PROMISED
+  REQUESTED_MORE_TIME
+  PAYMENT_NOT_RECEIVED
+  REPAYMENT_COMPLETED
+  DISPUTED_AMOUNT
+  UNABLE_TO_REACH
+  ESCALATED_FOR_REVIEW
+}
+
+model Borrower {
+  id                     String         @id @default(cuid())
+  userId                 String
+  user                   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                   String
+  phoneNumber            String
+  amountBorrowed         Decimal        @db.Decimal(14, 2)
+  outstandingAmount      Decimal        @db.Decimal(14, 2)
+  expectedRepaymentDate  DateTime?
+  initialContextText     String?
+  initialContextAudioUrl String?
+  currentStatus          BorrowerStatus @default(AWAITING_FIRST_CALL)
+  lastCalledAt           DateTime?
+  nextFollowUpAt         DateTime?
+  deletedAt              DateTime?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+  calls                  Call[]
+
+  @@index([userId, deletedAt])
+  @@index([userId, nextFollowUpAt])
+  @@index([userId, currentStatus])
+  @@index([phoneNumber])
+}
+
+enum CallStatus {
+  QUEUED
+  DISPATCHED
+  DIALING
+  RINGING
+  ANSWERED
+  COMPLETED
+  FAILED
+  BUSY
+  NO_ANSWER
+  DEMO_COMPLETED
+}
+
+enum CallOutcome {
+  PROMISED_PAYMENT
+  REQUESTED_TIME
+  DISPUTED
+  ALREADY_PAID
+  UNABLE_TO_REACH
+  REFUSED
+  CALLBACK_REQUESTED
+  COMPLETED_PAYMENT
+  OTHER
+  FAILED
+}
+
+model Call {
+  id                     String       @id @default(cuid())
+  borrowerId             String
+  borrower               Borrower     @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  providerCallId         String?
+  externalRef            String?
+  status                 CallStatus   @default(QUEUED)
+  startedAt              DateTime     @default(now())
+  endedAt                DateTime?
+  duration               Int?
+  summary                String?
+  summaryHeadline        String?
+  transcript             String?
+  recordingUrl           String?
+  borrowerResponse       String?
+  promisedPaymentDate    DateTime?
+  promisedPaymentAmount  Decimal?     @db.Decimal(14, 2)
+  outcome                CallOutcome?
+  isDemo                 Boolean      @default(false)
+  failureReason          String?
+  contextSnapshot        String?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  @@index([borrowerId, createdAt])
+  @@unique([providerCallId])
+  @@index([status])
+}
+
+model Settings {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  selectedVoiceId String   @default("helpdesk-agent")
+  selectedLanguage String  @default("en")
+  businessName    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model WebhookEvent {
+  id        String   @id @default(cuid())
+  eventId   String   @unique
+  eventType String
+  payload   String
+  processed Boolean  @default(false)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #eef3f2;
+  --foreground: #20252d;
+  --card: rgba(255, 255, 255, 0.86);
+  --accent: #2d8b7a;
+  --accent-strong: #1c5950;
+  --line: rgba(32, 37, 45, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  min-height: 100vh;
+}
+
+body[dir="rtl"] {
+  font-family: var(--font-noto-nastaliq), var(--font-dm-sans), sans-serif;
+}
+
+::selection {
+  background: rgba(45, 139, 122, 0.22);
+}
+
+@layer utilities {
+  .glass-panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(15, 40, 36, 0.06),
+      0 12px 32px -16px rgba(15, 40, 36, 0.22);
+    backdrop-filter: blur(10px);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s ease-out both;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+.recording-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: #dc2626;
+  animation: pulse-soft 1s ease-in-out infinite;
+}
