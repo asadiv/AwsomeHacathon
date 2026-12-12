@@ -10,6 +10,7 @@ import {
 import { Badge, Card } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { presentDemoCall } from "@/lib/demo-call-copy";
 import { getI18n } from "@/lib/locale";
 import { borrowerStatusLabels, callStatusLabels } from "@/lib/status";
 import { formatDate, formatPkr } from "@/lib/utils";
@@ -140,7 +141,22 @@ export default async function DashboardPage() {
             {calls.length === 0 && (
               <p className="text-sm text-ink-500">{t.dashboard.noActivity}</p>
             )}
-            {calls.map((call) => (
+            {calls.map((call) => {
+              const demo = call.isDemo
+                ? presentDemoCall({
+                    locale,
+                    borrowerName: call.borrower.name,
+                    outstandingAmount: String(call.borrower.outstandingAmount),
+                    promisedPaymentDate: call.promisedPaymentDate,
+                    outcome: call.outcome,
+                    fallbackSummary: call.summary,
+                    fallbackHeadline: call.summaryHeadline,
+                    fallbackResponse: call.borrowerResponse,
+                  })
+                : null;
+              const summaryText =
+                demo?.summary || call.summary || call.failureReason || "—";
+              return (
               <Link
                 key={call.id}
                 href={`/borrowers/${call.borrowerId}`}
@@ -153,13 +169,14 @@ export default async function DashboardPage() {
                   </Badge>
                 </div>
                 <p className="mt-1 line-clamp-2 text-sm text-ink-600">
-                  {call.summary || call.failureReason || "—"}
+                  {summaryText}
                 </p>
                 <p className="mt-2 text-xs text-ink-400">
                   {formatDate(call.createdAt, locale, true)}
                 </p>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </Card>
 

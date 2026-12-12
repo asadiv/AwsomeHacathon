@@ -4,6 +4,7 @@ import { BorrowerActions } from "@/components/borrower-actions";
 import { Badge, Card } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { presentDemoCall } from "@/lib/demo-call-copy";
 import { getI18n } from "@/lib/locale";
 import {
   borrowerStatusLabels,
@@ -13,6 +14,13 @@ import {
 import { formatDate, formatDuration, formatPkr } from "@/lib/utils";
 
 type Params = { params: Promise<{ id: string }> };
+
+function looksMostlyLatin(text: string) {
+  const letters = text.replace(/[^A-Za-z\u0600-\u06FF]/g, "");
+  if (!letters) return false;
+  const latin = (letters.match(/[A-Za-z]/g) || []).length;
+  return latin / letters.length > 0.55;
+}
 
 export default async function BorrowerProfilePage({ params }: Params) {
   const user = await requireUser();
@@ -51,7 +59,9 @@ export default async function BorrowerProfilePage({ params }: Params) {
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <Card className="space-y-4">
-          <h2 className="font-display text-xl font-semibold">{t.profile.personal}</h2>
+          <h2 className="font-display text-xl font-semibold text-ink-950">
+            {t.profile.personal}
+          </h2>
           <dl className="grid gap-3 sm:grid-cols-2">
             <Item
               label={t.profile.amountBorrowed}
@@ -80,7 +90,9 @@ export default async function BorrowerProfilePage({ params }: Params) {
         </Card>
 
         <Card>
-          <h2 className="mb-4 font-display text-xl font-semibold">{t.profile.callNow}</h2>
+          <h2 className="mb-4 font-display text-xl font-semibold text-ink-950">
+            {t.profile.callNow}
+          </h2>
           <BorrowerActions
             borrowerId={borrower.id}
             nextFollowUpAt={borrower.nextFollowUpAt?.toISOString() || null}
@@ -101,15 +113,21 @@ export default async function BorrowerProfilePage({ params }: Params) {
       </div>
 
       <Card className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">{t.profile.context}</h2>
+        <h2 className="font-display text-xl font-semibold text-ink-950">
+          {t.profile.context}
+        </h2>
         {borrower.initialContextAudioUrl && (
           <div>
-            <p className="mb-1 text-sm font-medium text-ink-600">{t.profile.playContext}</p>
+            <p className="mb-1 text-sm font-medium text-ink-600">
+              {t.profile.playContext}
+            </p>
             <audio controls src={borrower.initialContextAudioUrl} className="w-full" />
           </div>
         )}
         <div>
-          <p className="mb-1 text-sm font-medium text-ink-600">{t.profile.transcription}</p>
+          <p className="mb-1 text-sm font-medium text-ink-600">
+            {t.profile.transcription}
+          </p>
           <p className="whitespace-pre-wrap rounded-xl bg-ink-50 p-3 text-sm leading-7 text-ink-800">
             {borrower.initialContextText || t.profile.noContext}
           </p>
@@ -117,7 +135,9 @@ export default async function BorrowerProfilePage({ params }: Params) {
       </Card>
 
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">{t.profile.callHistory}</h2>
+        <h2 className="font-display text-xl font-semibold text-ink-950">
+          {t.profile.callHistory}
+        </h2>
         {borrower.calls.length === 0 && (
           <Card>
             <p className="text-sm text-ink-500">{t.profile.noCalls}</p>
@@ -130,6 +150,30 @@ export default async function BorrowerProfilePage({ params }: Params) {
           } catch {
             transcript = [];
           }
+
+          const demoPresentation = call.isDemo
+            ? presentDemoCall({
+                locale,
+                borrowerName: borrower.name,
+                outstandingAmount: String(borrower.outstandingAmount),
+                promisedPaymentDate: call.promisedPaymentDate,
+                outcome: call.outcome,
+                fallbackSummary: call.summary,
+                fallbackHeadline: call.summaryHeadline,
+                fallbackResponse: call.borrowerResponse,
+              })
+            : null;
+
+          const summaryHeadline =
+            demoPresentation?.summaryHeadline || call.summaryHeadline;
+          const summary = demoPresentation?.summary || call.summary;
+          const borrowerResponse =
+            demoPresentation?.borrowerResponse || call.borrowerResponse;
+
+          const showProviderNote =
+            !call.isDemo &&
+            locale === "ur" &&
+            Boolean(summary && looksMostlyLatin(summary));
 
           return (
             <Card key={call.id} className="space-y-3">
@@ -155,10 +199,21 @@ export default async function BorrowerProfilePage({ params }: Params) {
                 </div>
               </div>
 
-              <Field label={t.profile.summary} value={call.summary || t.profile.unavailable} />
+              {summaryHeadline && (
+                <Field label={t.profile.summaryHeadline} value={summaryHeadline} />
+              )}
+              <Field
+                label={t.profile.summary}
+                value={summary || t.profile.unavailable}
+              />
+              {showProviderNote && (
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  {t.profile.providerSummaryNote}
+                </p>
+              )}
               <Field
                 label={t.profile.response}
-                value={call.borrowerResponse || t.profile.unavailable}
+                value={borrowerResponse || t.profile.unavailable}
               />
               <Field
                 label={t.profile.promise}

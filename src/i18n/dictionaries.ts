@@ -115,6 +115,9 @@ export const dictionaries = {
       callDispatched: "Call dispatched",
       agent: "Agent",
       caller: "Borrower",
+      summaryHeadline: "Headline",
+      providerSummaryNote:
+        "Provider summary shown in its original language (Uplift).",
     },
     settings: {
       title: "Settings",
@@ -268,6 +271,9 @@ export const dictionaries = {
       callDispatched: "کال بھیج دی گئی",
       agent: "ایجنٹ",
       caller: "قرض دار",
+      summaryHeadline: "عنوان",
+      providerSummaryNote:
+        "فراہم کنندہ کا خلاصہ اصل زبان میں دکھایا گیا ہے (اپلِفٹ)۔",
     },
     settings: {
       title: "ترتیبات",
