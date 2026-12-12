@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { normalizePakistaniPhone } from "@/lib/utils";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -22,6 +23,12 @@ export async function GET(_req: Request, { params }: Params) {
 }
 
 const patchSchema = z.object({
+  name: z.string().min(2).max(120).optional(),
+  phoneNumber: z.string().min(10).max(20).optional(),
+  amountBorrowed: z.coerce.number().positive().max(100_000_000).optional(),
+  outstandingAmount: z.coerce.number().min(0).max(100_000_000).optional(),
+  expectedRepaymentDate: z.string().nullable().optional(),
+  initialContextText: z.string().max(4000).nullable().optional(),
   nextFollowUpAt: z.string().nullable().optional(),
   currentStatus: z
     .enum([
@@ -35,8 +42,6 @@ const patchSchema = z.object({
       "ESCALATED_FOR_REVIEW",
     ])
     .optional(),
-  outstandingAmount: z.coerce.number().min(0).optional(),
-  initialContextText: z.string().max(4000).nullable().optional(),
 });
 
 export async function PATCH(req: Request, { params }: Params) {
@@ -51,9 +56,43 @@ export async function PATCH(req: Request, { params }: Params) {
 
   try {
     const body = patchSchema.parse(await req.json());
+
+    let phoneNumber: string | undefined;
+    if (body.phoneNumber !== undefined) {
+      const normalized = normalizePakistaniPhone(body.phoneNumber);
+      if (!normalized) {
+        return NextResponse.json({ error: "Invalid phone number" }, { status: 400 });
+      }
+      phoneNumber = normalized;
+    }
+
+    const expected =
+      body.expectedRepaymentDate === undefined
+        ? undefined
+        : body.expectedRepaymentDate
+          ? new Date(body.expectedRepaymentDate)
+          : null;
+
     const borrower = await prisma.borrower.update({
       where: { id },
       data: {
+        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+        ...(phoneNumber !== undefined ? { phoneNumber } : {}),
+        ...(body.amountBorrowed !== undefined
+          ? { amountBorrowed: body.amountBorrowed }
+          : {}),
+        ...(body.outstandingAmount !== undefined
+          ? { outstandingAmount: body.outstandingAmount }
+          : {}),
+        ...(expected !== undefined
+          ? {
+              expectedRepaymentDate:
+                expected && !Number.isNaN(expected.getTime()) ? expected : null,
+            }
+          : {}),
+        ...(body.initialContextText !== undefined
+          ? { initialContextText: body.initialContextText?.trim() || null }
+          : {}),
         ...(body.nextFollowUpAt !== undefined
           ? {
               nextFollowUpAt: body.nextFollowUpAt
@@ -62,12 +101,6 @@ export async function PATCH(req: Request, { params }: Params) {
             }
           : {}),
         ...(body.currentStatus ? { currentStatus: body.currentStatus } : {}),
-        ...(body.outstandingAmount !== undefined
-          ? { outstandingAmount: body.outstandingAmount }
-          : {}),
-        ...(body.initialContextText !== undefined
-          ? { initialContextText: body.initialContextText }
-          : {}),
       },
     });
     return NextResponse.json({ borrower });

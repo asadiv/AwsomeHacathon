@@ -79,6 +79,13 @@ export const dictionaries = {
       saveFailed: "Could not save the borrower. Please try again.",
       contextPlaceholder:
         "This is Ahmed. He borrowed twenty-five thousand rupees…",
+      edit: "Edit borrower",
+      editTitle: "Edit borrower",
+      editSubtitle: "Update contact details and AI instructions. Call history is kept.",
+      saveChanges: "Save changes",
+      updateSuccess: "Borrower updated successfully",
+      updateFailed: "Could not update the borrower. Please check the fields and try again.",
+      outstandingAmount: "Outstanding amount (PKR)",
     },
     profile: {
       title: "Borrower profile",
@@ -235,6 +242,15 @@ export const dictionaries = {
       saveFailed: "قرض دار محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
       contextPlaceholder:
         "یہ احمد ہیں۔ انہوں نے پچیس ہزار روپے ادھار لیے تھے…",
+      edit: "قرض دار کی تفصیلات تبدیل کریں",
+      editTitle: "قرض دار کی تفصیلات تبدیل کریں",
+      editSubtitle:
+        "رابطہ کی تفصیلات اور اے آئی ہدایات اپ ڈیٹ کریں۔ کال ہسٹری محفوظ رہے گی۔",
+      saveChanges: "تبدیلیاں محفوظ کریں",
+      updateSuccess: "قرض دار کی تفصیلات کامیابی سے اپ ڈیٹ ہو گئیں",
+      updateFailed:
+        "قرض دار اپ ڈیٹ نہیں ہو سکا۔ تفصیلات چیک کر کے دوبارہ کوشش کریں۔",
+      outstandingAmount: "بقایا رقم (روپے)",
     },
     profile: {
       title: "قرض دار پروفائل",

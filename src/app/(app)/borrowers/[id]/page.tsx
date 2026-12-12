@@ -13,7 +13,10 @@ import {
 } from "@/lib/status";
 import { formatDate, formatDuration, formatPkr } from "@/lib/utils";
 
-type Params = { params: Promise<{ id: string }> };
+type Params = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ updated?: string }>;
+};
 
 function looksMostlyLatin(text: string) {
   const letters = text.replace(/[^A-Za-z\u0600-\u06FF]/g, "");
@@ -22,10 +25,14 @@ function looksMostlyLatin(text: string) {
   return latin / letters.length > 0.55;
 }
 
-export default async function BorrowerProfilePage({ params }: Params) {
+export default async function BorrowerProfilePage({
+  params,
+  searchParams,
+}: Params) {
   const user = await requireUser();
   if (!user) redirect("/login");
   const { id } = await params;
+  const { updated } = await searchParams;
   const { locale, t } = await getI18n();
 
   const borrower = await prisma.borrower.findFirst({
@@ -36,6 +43,11 @@ export default async function BorrowerProfilePage({ params }: Params) {
 
   return (
     <div className="space-y-6 animate-fade-up">
+      {updated === "1" && (
+        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-medium text-brand-900">
+          {t.borrowers.updateSuccess}
+        </p>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link
@@ -54,7 +66,17 @@ export default async function BorrowerProfilePage({ params }: Params) {
             {borrower.phoneNumber}
           </p>
         </div>
-        <Badge tone="info">{borrowerStatusLabels[borrower.currentStatus][locale]}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/borrowers/${borrower.id}/edit`}
+            className="inline-flex items-center justify-center rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50"
+          >
+            {t.borrowers.edit}
+          </Link>
+          <Badge tone="info">
+            {borrowerStatusLabels[borrower.currentStatus][locale]}
+          </Badge>
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
