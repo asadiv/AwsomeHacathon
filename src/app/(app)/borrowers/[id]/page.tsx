@@ -1,0 +1,200 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { BorrowerActions } from "@/components/borrower-actions";
+import { Badge, Card } from "@/components/ui";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { getI18n } from "@/lib/locale";
+import {
+  borrowerStatusLabels,
+  callOutcomeLabels,
+  callStatusLabels,
+} from "@/lib/status";
+import { formatDate, formatDuration, formatPkr } from "@/lib/utils";
+
+type Params = { params: Promise<{ id: string }> };
+
+export default async function BorrowerProfilePage({ params }: Params) {
+  const user = await requireUser();
+  if (!user) redirect("/login");
+  const { id } = await params;
+  const { locale, t } = await getI18n();
+
+  const borrower = await prisma.borrower.findFirst({
+    where: { id, userId: user.id, deletedAt: null },
+    include: { calls: { orderBy: { createdAt: "desc" } } },
+  });
+  if (!borrower) notFound();
+
+  return (
+    <div className="space-y-6 animate-fade-up">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Link href="/borrowers" className="text-sm font-semibold text-brand-700">
+            ← {t.common.back}
+          </Link>
+          <h1 className="mt-2 font-display text-3xl font-semibold">{borrower.name}</h1>
+          <p className="mt-1 font-mono text-sm text-ink-600" dir="ltr">
+            {borrower.phoneNumber}
+          </p>
+        </div>
+        <Badge tone="info">{borrowerStatusLabels[borrower.currentStatus][locale]}</Badge>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+        <Card className="space-y-4">
+          <h2 className="font-display text-xl font-semibold">{t.profile.personal}</h2>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <Item label={t.profile.amountBorrowed} value={formatPkr(Number(borrower.amountBorrowed), locale)} />
+            <Item label={t.profile.outstanding} value={formatPkr(Number(borrower.outstandingAmount), locale)} />
+            <Item label={t.profile.expected} value={formatDate(borrower.expectedRepaymentDate, locale)} />
+            <Item label={t.profile.added} value={formatDate(borrower.createdAt, locale)} />
+            <Item label={t.profile.currentStatus} value={borrowerStatusLabels[borrower.currentStatus][locale]} />
+            <Item label={t.profile.followUp} value={formatDate(borrower.nextFollowUpAt, locale)} />
+          </dl>
+        </Card>
+
+        <Card>
+          <h2 className="mb-4 font-display text-xl font-semibold">{t.profile.callNow}</h2>
+          <BorrowerActions
+            borrowerId={borrower.id}
+            nextFollowUpAt={borrower.nextFollowUpAt?.toISOString() || null}
+            labels={{
+              callNow: t.profile.callNow,
+              calling: t.profile.calling,
+              followUp: t.profile.setFollowUp,
+              saveFollowUp: t.profile.saveFollowUp,
+              markPaid: t.profile.markPaid,
+              delete: t.borrowers.delete,
+              confirmDelete: t.borrowers.confirmDelete,
+            }}
+          />
+        </Card>
+      </div>
+
+      <Card className="space-y-3">
+        <h2 className="font-display text-xl font-semibold">{t.profile.context}</h2>
+        {borrower.initialContextAudioUrl && (
+          <div>
+            <p className="mb-1 text-sm font-medium text-ink-600">{t.profile.playContext}</p>
+            <audio controls src={borrower.initialContextAudioUrl} className="w-full" />
+          </div>
+        )}
+        <div>
+          <p className="mb-1 text-sm font-medium text-ink-600">{t.profile.transcription}</p>
+          <p className="whitespace-pre-wrap rounded-xl bg-ink-50 p-3 text-sm leading-7 text-ink-800">
+            {borrower.initialContextText || t.profile.noContext}
+          </p>
+        </div>
+      </Card>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-semibold">{t.profile.callHistory}</h2>
+        {borrower.calls.length === 0 && (
+          <Card>
+            <p className="text-sm text-ink-500">{t.profile.noCalls}</p>
+          </Card>
+        )}
+        {borrower.calls.map((call) => {
+          let transcript: Array<{ speaker: string; text: string }> = [];
+          try {
+            transcript = call.transcript ? JSON.parse(call.transcript) : [];
+          } catch {
+            transcript = [];
+          }
+
+          return (
+            <Card key={call.id} className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold">
+                    {formatDate(call.startedAt, locale, true)}
+                  </p>
+                  <p className="text-xs text-ink-500">
+                    {t.profile.duration}: {formatDuration(call.duration)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone={call.isDemo ? "warn" : "info"}>
+                    {call.isDemo ? t.profile.demoCall : t.profile.realCall}
+                  </Badge>
+                  <Badge>{callStatusLabels[call.status][locale]}</Badge>
+                  {call.outcome && (
+                    <Badge tone="success">
+                      {callOutcomeLabels[call.outcome][locale]}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
+              <Field label={t.profile.summary} value={call.summary || t.profile.unavailable} />
+              <Field
+                label={t.profile.response}
+                value={call.borrowerResponse || t.profile.unavailable}
+              />
+              <Field
+                label={t.profile.promise}
+                value={
+                  call.promisedPaymentDate
+                    ? formatDate(call.promisedPaymentDate, locale)
+                    : t.profile.unavailable
+                }
+              />
+
+              {call.recordingUrl && (
+                <div>
+                  <p className="mb-1 text-sm font-medium text-ink-600">
+                    {t.profile.recording}
+                  </p>
+                  <audio controls src={call.recordingUrl} className="w-full" />
+                </div>
+              )}
+
+              {transcript.length > 0 && (
+                <div>
+                  <p className="mb-1 text-sm font-medium text-ink-600">
+                    {t.profile.transcript}
+                  </p>
+                  <div className="space-y-2 rounded-xl bg-ink-50 p-3 text-sm">
+                    {transcript.map((turn, idx) => (
+                      <p key={idx}>
+                        <span className="font-semibold text-brand-800">
+                          {turn.speaker}:
+                        </span>{" "}
+                        {turn.text}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {call.failureReason && (
+                <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {call.failureReason}
+                </p>
+              )}
+            </Card>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
+function Item({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-ink-50 px-3 py-2">
+      <dt className="text-xs text-ink-500">{label}</dt>
+      <dd className="mt-1 font-semibold text-ink-900">{value}</dd>
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="mb-1 text-sm font-medium text-ink-600">{label}</p>
+      <p className="whitespace-pre-wrap text-sm leading-7 text-ink-800">{value}</p>
+    </div>
+  );
+}
