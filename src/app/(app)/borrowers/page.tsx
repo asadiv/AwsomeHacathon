@@ -73,37 +73,37 @@ export default async function BorrowersPage({
         </Card>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-ink-100 bg-white/80 md:block">
+          <div className="hidden overflow-hidden rounded-2xl border border-ink-100 bg-white/90 shadow-card md:block">
             <table className="min-w-full text-sm">
-              <thead className="bg-ink-50 text-start text-ink-500">
+              <thead className="bg-ink-50/90 text-start text-ink-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">{t.borrowers.name}</th>
-                  <th className="px-4 py-3 font-semibold">{t.borrowers.phone}</th>
-                  <th className="px-4 py-3 font-semibold">{t.borrowers.outstanding}</th>
-                  <th className="px-4 py-3 font-semibold">{t.borrowers.status}</th>
-                  <th className="px-4 py-3 font-semibold">{t.borrowers.lastCalled}</th>
+                  <th className="px-4 py-3.5 font-semibold">{t.borrowers.name}</th>
+                  <th className="px-4 py-3.5 font-semibold">{t.borrowers.phone}</th>
+                  <th className="px-4 py-3.5 font-semibold">{t.borrowers.outstanding}</th>
+                  <th className="px-4 py-3.5 font-semibold">{t.borrowers.status}</th>
+                  <th className="px-4 py-3.5 font-semibold">{t.borrowers.lastCalled}</th>
                 </tr>
               </thead>
               <tbody>
                 {borrowers.map((b) => (
-                  <tr key={b.id} className="border-t border-ink-100">
-                    <td className="px-4 py-3">
+                  <tr key={b.id} className="border-t border-ink-100 hover:bg-brand-50/40">
+                    <td className="px-4 py-3.5">
                       <Link href={`/borrowers/${b.id}`} className="font-semibold text-brand-800">
                         {b.name}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs dir-ltr" dir="ltr">
+                    <td className="px-4 py-3.5 font-mono text-xs" dir="ltr">
                       {b.phoneNumber}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5" dir="ltr">
                       {formatPkr(Number(b.outstandingAmount), locale)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       <Badge tone="info">
                         {borrowerStatusLabels[b.currentStatus][locale]}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-ink-500">
+                    <td className="px-4 py-3.5 text-ink-500">
                       {formatDate(b.lastCalledAt, locale, true)}
                     </td>
                   </tr>

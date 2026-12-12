@@ -27,6 +27,29 @@ body {
 
 body[dir="rtl"] {
   font-family: var(--font-noto-nastaliq), var(--font-dm-sans), sans-serif;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] .font-display,
+body[dir="rtl"] .font-display {
+  font-family: var(--font-noto-nastaliq), var(--font-fraunces), serif;
+  line-height: 1.7;
+}
+
+html[dir="rtl"] input[type="date"],
+html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="email"],
+html[dir="rtl"] input[type="tel"],
+html[dir="rtl"] .font-mono,
+html[dir="rtl"] [dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+html[dir="rtl"] table th,
+html[dir="rtl"] table td {
+  text-align: start;
 }
 
 ::selection {

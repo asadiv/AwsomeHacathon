@@ -1,4 +1,6 @@
 import { BorrowerStatus, CallOutcome, CallStatus, Prisma } from "@prisma/client";
+import type { Locale } from "@/i18n/dictionaries";
+import { buildDemoCallCopy } from "@/lib/demo-call-copy";
 import { prisma } from "@/lib/db";
 import { inferOutcomeFromText, mapOutcomeToBorrowerStatus } from "@/lib/status";
 import {
@@ -64,12 +66,15 @@ export async function initiateBorrowerCall(userId: string, borrowerId: string) {
   };
 
   const mode = getProviderMode();
+  const locale: Locale =
+    borrower.user.settings?.selectedLanguage === "ur" ? "ur" : "en";
 
   if (mode === "demo") {
     return createDemoCall({
       borrowerId: borrower.id,
       instructions,
       variables,
+      locale,
     });
   }
 
@@ -119,6 +124,7 @@ async function createDemoCall(input: {
   borrowerId: string;
   instructions: string;
   variables: Record<string, string>;
+  locale: Locale;
 }) {
   const startedAt = new Date();
   const duration = 95 + Math.floor(Math.random() * 40);
@@ -126,25 +132,12 @@ async function createDemoCall(input: {
   const promiseDate = new Date();
   promiseDate.setDate(promiseDate.getDate() + 5);
 
-  const summary = `${input.variables.borrowerName} confirmed the outstanding amount of PKR ${input.variables.outstandingAmount} and politely asked for a few more days. They promised to repay by ${promiseDate.toISOString().slice(0, 10)}.`;
-  const borrowerResponse =
-    "میں واجب الادا رقم ادا کروں گا، مجھے چند دن اور چاہییں۔ ان شاء اللہ اس تاریخ تک ادائیگی کر دوں گا۔";
-  const transcript = [
-    {
-      speaker: "agent",
-      text: `السلام علیکم، کیا میری بات ${input.variables.borrowerName} سے ہو رہی ہے؟`,
-    },
-    { speaker: "caller", text: "جی ہاں، بولیں۔" },
-    {
-      speaker: "agent",
-      text: `میں قرض کی بقایا رقم PKR ${input.variables.outstandingAmount} کے حوالے سے رابطہ کر رہی ہوں۔ کیا آپ بتائیں گے کہ کب تک ادا کر سکیں گے؟`,
-    },
-    { speaker: "caller", text: borrowerResponse },
-    {
-      speaker: "agent",
-      text: "شکریہ۔ میں نے آپ کا وعدہ نوٹ کر لیا ہے۔ اللہ حافظ۔",
-    },
-  ];
+  const copy = buildDemoCallCopy({
+    locale: input.locale,
+    borrowerName: input.variables.borrowerName,
+    outstandingAmount: input.variables.outstandingAmount,
+    promiseDate,
+  });
 
   const call = await prisma.call.create({
     data: {
@@ -154,10 +147,10 @@ async function createDemoCall(input: {
       startedAt,
       endedAt,
       duration,
-      summary,
-      summaryHeadline: "Borrower requested more time and set a promise date",
-      transcript: JSON.stringify(transcript),
-      borrowerResponse,
+      summary: copy.summary,
+      summaryHeadline: copy.summaryHeadline,
+      transcript: JSON.stringify(copy.transcript),
+      borrowerResponse: copy.borrowerResponse,
       promisedPaymentDate: promiseDate,
       outcome: "REQUESTED_TIME",
       isDemo: true,

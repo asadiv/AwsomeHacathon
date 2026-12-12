@@ -128,7 +128,7 @@ export function AppShell({
                 type="button"
                 className="rounded-xl border border-ink-200 p-2"
                 onClick={() => setOpen(true)}
-                aria-label="Open menu"
+                aria-label={t.nav.openMenu}
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -143,17 +143,21 @@ export function AppShell({
                 type="button"
                 className="absolute inset-0 bg-ink-950/40"
                 onClick={() => setOpen(false)}
-                aria-label="Close menu"
+                aria-label={t.nav.closeMenu}
               />
               <div
                 className={cn(
                   "absolute top-0 flex h-full w-[84%] max-w-xs flex-col bg-white shadow-soft",
-                  rtl ? "right-0" : "left-0",
+                  rtl ? "inset-inline-end-0 right-0" : "inset-inline-start-0 left-0",
                 )}
               >
                 <div className="flex items-center justify-between border-b px-4 py-4">
                   <p className="font-display text-lg font-semibold">{t.appName}</p>
-                  <button type="button" onClick={() => setOpen(false)}>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    aria-label={t.nav.closeMenu}
+                  >
                     <X className="h-5 w-5" />
                   </button>
                 </div>

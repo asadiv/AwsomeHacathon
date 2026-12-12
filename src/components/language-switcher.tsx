@@ -17,12 +17,15 @@ export function LanguageSwitcher({
 
   async function setLocale(next: Locale) {
     startTransition(async () => {
+      document.cookie = `locale=${next};path=/;max-age=31536000;samesite=lax`;
+      document.documentElement.lang = next;
+      document.documentElement.dir = next === "ur" ? "rtl" : "ltr";
+      // Persist for signed-in users; ignore failures on the login page.
       await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ selectedLanguage: next }),
-      });
-      document.cookie = `locale=${next};path=/;max-age=31536000;samesite=lax`;
+      }).catch(() => undefined);
       router.refresh();
     });
   }
@@ -30,9 +33,11 @@ export function LanguageSwitcher({
   return (
     <div
       className={cn(
-        "inline-flex rounded-xl border border-ink-200 bg-white p-1 text-sm",
+        "inline-flex rounded-xl border border-ink-200 bg-white p-1 text-sm shadow-sm",
         className,
       )}
+      role="group"
+      aria-label="Language"
     >
       {(["en", "ur"] as Locale[]).map((code) => (
         <button

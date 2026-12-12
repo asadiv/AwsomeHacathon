@@ -1,65 +1,14 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AudioRecorder } from "@/components/audio-recorder";
 import { Button, Card, Input, Label, Textarea } from "@/components/ui";
-
-const labels = {
-  en: {
-    title: "New borrower",
-    subtitle: "Save contact details and optional Urdu context for the AI agent.",
-    name: "Full name",
-    phone: "Phone number",
-    phoneHint: "Pakistani numbers: +92… or 03…",
-    amount: "Amount borrowed (PKR)",
-    expected: "Expected repayment date (optional)",
-    context: "Written context / instructions",
-    contextHint:
-      "Uplift AI receives text instructions per call. Keep the recording for your records and provide a transcription the agent can use.",
-    save: "Save borrower",
-    saving: "Saving…",
-    cancel: "Cancel",
-    record: "Record Urdu context",
-    stop: "Stop",
-    reRecord: "Re-record",
-    removeRecording: "Remove recording",
-    preview: "Preview",
-    duration: "Duration",
-  },
-  ur: {
-    title: "نیا قرض دار",
-    subtitle: "تفصیلات اور اے آئی ایجنٹ کے لیے اختیاری اردو سیاق محفوظ کریں۔",
-    name: "پورا نام",
-    phone: "فون نمبر",
-    phoneHint: "پاکستانی نمبر: +92… یا 03…",
-    amount: "ادھار رقم (روپے)",
-    expected: "متوقع ادائیگی کی تاریخ (اختیاری)",
-    context: "تحریری سیاق / ہدایات",
-    contextHint:
-      "Uplift AI ہر کال پر متنی ہدایات قبول کرتا ہے۔ آڈیو اپنے ریکارڈ کے لیے رکھیں اور ایجنٹ کے لیے ٹرانسکرپشن فراہم کریں۔",
-    save: "قرض دار محفوظ کریں",
-    saving: "محفوظ ہو رہا ہے…",
-    cancel: "منسوخ",
-    record: "اردو سیاق ریکارڈ کریں",
-    stop: "روکیں",
-    reRecord: "دوبارہ ریکارڈ",
-    removeRecording: "ریکارڈنگ ہٹائیں",
-    preview: "سنیں",
-    duration: "مدت",
-  },
-};
-
-function readLocale(): "en" | "ur" {
-  if (typeof document === "undefined") return "en";
-  const match = document.cookie.match(/(?:^|; )locale=(en|ur)/);
-  return (match?.[1] as "en" | "ur") || "en";
-}
+import { useLocaleDictionary } from "@/i18n/client";
 
 export default function NewBorrowerPage() {
   const router = useRouter();
-  const [locale] = useState<"en" | "ur">(readLocale);
-  const t = useMemo(() => labels[locale], [locale]);
+  const { locale, t, dir } = useLocaleDictionary();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
@@ -78,7 +27,11 @@ export default function NewBorrowerPage() {
     setLoading(false);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      setError(body.error?.toString?.() || body.error || "Failed to save");
+      const msg =
+        typeof body.error === "string"
+          ? body.error
+          : t.borrowers.saveFailed;
+      setError(msg);
       return;
     }
     const body = await res.json();
@@ -87,20 +40,22 @@ export default function NewBorrowerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 animate-fade-up" dir={locale === "ur" ? "rtl" : "ltr"}>
+    <div className="mx-auto max-w-2xl space-y-6 animate-fade-up" dir={dir}>
       <div>
-        <h1 className="font-display text-3xl font-semibold">{t.title}</h1>
-        <p className="mt-1 text-ink-600">{t.subtitle}</p>
+        <h1 className="font-display text-3xl font-semibold text-ink-950">
+          {t.borrowers.createTitle}
+        </h1>
+        <p className="mt-1 text-ink-600">{t.borrowers.createSubtitle}</p>
       </div>
 
       <Card>
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="name">{t.name}</Label>
+            <Label htmlFor="name">{t.borrowers.name}</Label>
             <Input id="name" name="name" required maxLength={120} />
           </div>
           <div>
-            <Label htmlFor="phoneNumber">{t.phone}</Label>
+            <Label htmlFor="phoneNumber">{t.borrowers.phone}</Label>
             <Input
               id="phoneNumber"
               name="phoneNumber"
@@ -109,10 +64,10 @@ export default function NewBorrowerPage() {
               dir="ltr"
               className="font-mono"
             />
-            <p className="mt-1 text-xs text-ink-500">{t.phoneHint}</p>
+            <p className="mt-1 text-xs text-ink-500">{t.borrowers.phoneHint}</p>
           </div>
           <div>
-            <Label htmlFor="amountBorrowed">{t.amount}</Label>
+            <Label htmlFor="amountBorrowed">{t.borrowers.amountPkr}</Label>
             <Input
               id="amountBorrowed"
               name="amountBorrowed"
@@ -124,41 +79,49 @@ export default function NewBorrowerPage() {
             />
           </div>
           <div>
-            <Label htmlFor="expectedRepaymentDate">{t.expected}</Label>
-            <Input id="expectedRepaymentDate" name="expectedRepaymentDate" type="date" dir="ltr" />
+            <Label htmlFor="expectedRepaymentDate">{t.borrowers.expectedDate}</Label>
+            <Input
+              id="expectedRepaymentDate"
+              name="expectedRepaymentDate"
+              type="date"
+              dir="ltr"
+            />
           </div>
           <div>
-            <Label htmlFor="initialContextText">{t.context}</Label>
+            <Label htmlFor="initialContextText">{t.borrowers.contextText}</Label>
             <Textarea
               id="initialContextText"
               name="initialContextText"
               rows={5}
-              placeholder="یہ احمد ہیں۔ انہوں نے پچیس ہزار روپے ادھار لیے تھے…"
+              placeholder={t.borrowers.contextPlaceholder}
+              className={locale === "ur" ? "leading-8" : undefined}
             />
-            <p className="mt-1 text-xs text-ink-500">{t.contextHint}</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-500">
+              {t.borrowers.contextHint}
+            </p>
           </div>
           <AudioRecorder
             labels={{
-              record: t.record,
-              stop: t.stop,
-              reRecord: t.reRecord,
-              removeRecording: t.removeRecording,
-              preview: t.preview,
-              duration: t.duration,
+              record: t.borrowers.record,
+              stop: t.borrowers.stop,
+              reRecord: t.borrowers.reRecord,
+              removeRecording: t.borrowers.removeRecording,
+              preview: t.borrowers.preview,
+              duration: t.borrowers.duration,
             }}
             onBlobChange={setAudioBlob}
           />
           {error && (
             <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-              {typeof error === "string" ? error : "Failed to save"}
+              {error}
             </p>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 pt-1">
             <Button type="submit" disabled={loading}>
-              {loading ? t.saving : t.save}
+              {loading ? t.borrowers.saving : t.borrowers.save}
             </Button>
             <Button type="button" variant="secondary" onClick={() => router.back()}>
-              {t.cancel}
+              {t.borrowers.cancel}
             </Button>
           </div>
         </form>
