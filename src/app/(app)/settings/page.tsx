@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Card, Input, Label } from "@/components/ui";
+import { getDictionary, type Locale } from "@/i18n/dictionaries";
 
 type Voice = {
   id: string;
@@ -23,6 +24,29 @@ type SettingsPayload = {
   realModeConfigured: boolean;
 };
 
+const voiceCopyUr: Record<string, { name: string; description: string }> = {
+  "helpdesk-agent": {
+    name: "ہیلپ ڈیسک ایجنٹ",
+    description: "نرم خاتون کسٹمر سروس آواز — صبر اور ہمدردی والی۔",
+  },
+  v_meklc281: {
+    name: "معلومات / تعلیم وی ۲",
+    description: "واضح اور فصیح اردو آواز، وضاحتوں کے لیے موزوں۔",
+  },
+  v_8eelc901: {
+    name: "معلومات / تعلیم",
+    description: "قدرتی معلوماتی اردو آواز۔",
+  },
+  v_30s70t3a: {
+    name: "نوسٹالجک نیوز",
+    description: "کلاسیکی نشریاتی انداز۔",
+  },
+  v_yypgzenx: {
+    name: "دادا جی",
+    description: "گرم جوسلی بزرگ آواز۔",
+  },
+};
+
 export default function SettingsPage() {
   const router = useRouter();
   const [data, setData] = useState<SettingsPayload | null>(null);
@@ -36,8 +60,22 @@ export default function SettingsPage() {
       .then(setData);
   }, []);
 
+  const locale = (data?.settings.selectedLanguage === "ur" ? "ur" : "en") as Locale;
+  const t = getDictionary(locale);
+
   if (!data) {
-    return <p className="text-sm text-ink-500">Loading…</p>;
+    return <p className="text-sm text-ink-500">{getDictionary("en").common.loading}</p>;
+  }
+
+  function genderLabel(gender: string) {
+    if (gender.toLowerCase().includes("female")) return t.settings.genderFemale;
+    if (gender.toLowerCase().includes("male")) return t.settings.genderMale;
+    return gender;
+  }
+
+  function languageLabel(language: string) {
+    if (language.toLowerCase().includes("standard")) return t.settings.langStandard;
+    return language;
   }
 
   async function save(patch: Record<string, unknown>) {
@@ -51,7 +89,7 @@ export default function SettingsPage() {
     const body = await res.json();
     setSaving(false);
     if (!res.ok) {
-      setMessage(body.error || "Save failed");
+      setMessage(t.settings.saveFailed);
       return;
     }
     setData((prev) =>
@@ -62,10 +100,19 @@ export default function SettingsPage() {
           }
         : prev,
     );
+    if (typeof patch.selectedLanguage === "string") {
+      document.cookie = `locale=${patch.selectedLanguage};path=/;max-age=31536000;samesite=lax`;
+      document.documentElement.lang = String(patch.selectedLanguage);
+      document.documentElement.dir =
+        patch.selectedLanguage === "ur" ? "rtl" : "ltr";
+    }
+    const nextT = getDictionary(
+      (body.settings?.selectedLanguage === "ur" ? "ur" : "en") as Locale,
+    );
     setMessage(
       body.voiceSyncError
-        ? `Saved locally. Uplift voice sync: ${body.voiceSyncError}`
-        : "Settings saved",
+        ? `${nextT.settings.voiceSyncPartial} ${body.voiceSyncError}`
+        : nextT.settings.saved,
     );
     router.refresh();
   }
@@ -80,8 +127,7 @@ export default function SettingsPage() {
     });
     setPreviewing(null);
     if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setMessage(body.error || "Preview unavailable without UPLIFT_API_KEY");
+      setMessage(t.settings.noPreview);
       return;
     }
     const blob = await res.blob();
@@ -92,27 +138,29 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
+    <div className="mx-auto max-w-3xl space-y-6 animate-fade-up" dir={locale === "ur" ? "rtl" : "ltr"}>
       <div>
-        <h1 className="font-display text-3xl font-semibold">Settings / ترتیبات</h1>
-        <p className="mt-1 text-ink-600">Voice, language, and provider mode</p>
+        <h1 className="font-display text-3xl font-semibold text-ink-950">
+          {t.settings.title}
+        </h1>
+        <p className="mt-1 text-ink-600">{t.settings.subtitle}</p>
       </div>
 
-      <Card className="space-y-4">
+      <Card className="space-y-5">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-semibold">Calling provider</p>
+          <p className="font-semibold text-ink-900">{t.settings.provider}</p>
           <Badge tone={data.providerMode === "demo" ? "warn" : "success"}>
-            {data.providerMode.toUpperCase()}
+            {data.providerMode === "demo" ? t.settings.modeDemo : t.settings.modeReal}
           </Badge>
           {!data.realModeConfigured && (
-            <span className="text-xs text-ink-500">
-              Set UPLIFT_API_KEY + UPLIFT_AGENT_ID and CALL_PROVIDER_MODE=real
+            <span className="text-xs leading-relaxed text-ink-500">
+              {t.settings.realModeHint}
             </span>
           )}
         </div>
 
         <div>
-          <Label>Business name</Label>
+          <Label>{t.settings.businessName}</Label>
           <Input
             defaultValue={data.settings.businessName || ""}
             onBlur={(e) => void save({ businessName: e.target.value || null })}
@@ -120,8 +168,8 @@ export default function SettingsPage() {
         </div>
 
         <div>
-          <Label>Interface language</Label>
-          <div className="mt-2 flex gap-2">
+          <Label>{t.settings.language}</Label>
+          <div className="mt-2 flex flex-wrap gap-2">
             {(["en", "ur"] as const).map((code) => (
               <Button
                 key={code}
@@ -130,45 +178,57 @@ export default function SettingsPage() {
                 disabled={saving}
                 onClick={() => void save({ selectedLanguage: code })}
               >
-                {code === "en" ? "English" : "اردو"}
+                {code === "en" ? t.settings.english : t.settings.urdu}
               </Button>
             ))}
           </div>
         </div>
       </Card>
 
-      <Card className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">AI agent voice</h2>
-        <p className="text-sm text-ink-600">
-          Selection is stored in the database. In live mode, saving also updates your Uplift
-          assistant TTS voice via the documented update API.
-        </p>
+      <Card className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-ink-950">
+            {t.settings.voice}
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-600">
+            {t.settings.voiceHint}
+          </p>
+        </div>
         <div className="space-y-3">
           {data.voices.map((voice) => {
             const selected = data.settings.selectedVoiceId === voice.id;
+            const localized =
+              locale === "ur" ? voiceCopyUr[voice.id] : undefined;
             return (
               <div
                 key={voice.id}
-                className="flex flex-col gap-3 rounded-2xl border border-ink-100 bg-white/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-2xl border border-ink-100 bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold">{voice.name}</p>
-                    {selected && <Badge tone="success">Selected</Badge>}
+                    <p className="font-semibold text-ink-950">
+                      {localized?.name || voice.name}
+                    </p>
+                    {selected && (
+                      <Badge tone="success">{t.settings.selected}</Badge>
+                    )}
                   </div>
-                  <p className="mt-1 text-sm text-ink-600">{voice.description}</p>
-                  <p className="mt-1 text-xs text-ink-400">
-                    {voice.gender} · {voice.language} · {voice.id}
+                  <p className="mt-1 text-sm leading-relaxed text-ink-600">
+                    {localized?.description || voice.description}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-400" dir="ltr">
+                    {genderLabel(voice.gender)} · {languageLabel(voice.language)} ·{" "}
+                    <span className="font-mono">{voice.id}</span>
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   <Button
                     type="button"
                     variant="secondary"
                     disabled={previewing === voice.id}
                     onClick={() => void preview(voice.id)}
                   >
-                    Preview
+                    {t.settings.preview}
                   </Button>
                   <Button
                     type="button"
@@ -180,7 +240,7 @@ export default function SettingsPage() {
                       })
                     }
                   >
-                    Use voice
+                    {t.settings.useVoice}
                   </Button>
                 </div>
               </div>
@@ -190,7 +250,9 @@ export default function SettingsPage() {
       </Card>
 
       {message && (
-        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">{message}</p>
+        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">
+          {message}
+        </p>
       )}
     </div>
   );

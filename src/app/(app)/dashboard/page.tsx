@@ -113,13 +113,16 @@ export default async function DashboardPage() {
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
-            <Card key={stat.label} className="flex items-start gap-4">
+            <Card key={stat.label} className="flex items-start gap-4 !p-4 md:!p-5">
               <div className="rounded-2xl bg-brand-100 p-3 text-brand-800">
                 <Icon className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-ink-500">{stat.label}</p>
-                <p className="mt-1 font-display text-2xl font-semibold text-ink-950">
+                <p
+                  className="mt-1 break-words font-display text-2xl font-semibold text-ink-950"
+                  dir={stat.label === t.dashboard.outstanding ? "ltr" : undefined}
+                >
                   {stat.value}
                 </p>
               </div>
@@ -130,7 +133,9 @@ export default async function DashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <h2 className="font-display text-xl font-semibold">{t.dashboard.recentActivity}</h2>
+          <h2 className="font-display text-xl font-semibold text-ink-950">
+            {t.dashboard.recentActivity}
+          </h2>
           <div className="mt-4 space-y-3">
             {calls.length === 0 && (
               <p className="text-sm text-ink-500">{t.dashboard.noActivity}</p>
@@ -159,10 +164,12 @@ export default async function DashboardPage() {
         </Card>
 
         <Card>
-          <h2 className="font-display text-xl font-semibold">{t.dashboard.upcoming}</h2>
+          <h2 className="font-display text-xl font-semibold text-ink-950">
+            {t.dashboard.upcoming}
+          </h2>
           <div className="mt-4 space-y-3">
             {upcoming.length === 0 && (
-              <p className="text-sm text-ink-500">—</p>
+              <p className="text-sm text-ink-500">{t.dashboard.noUpcoming}</p>
             )}
             {upcoming.map((b) => (
               <Link

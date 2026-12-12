@@ -20,6 +20,9 @@ export function BorrowerActions({
     markPaid: string;
     delete: string;
     confirmDelete: string;
+    callFailed: string;
+    demoCallDone: string;
+    callDispatched: string;
   };
 }) {
   const router = useRouter();
@@ -36,11 +39,13 @@ export function BorrowerActions({
     const body = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setMessage(body.error || "Call failed");
+      setMessage(
+        typeof body.error === "string" ? body.error : labels.callFailed,
+      );
     } else if (body.mode === "demo") {
-      setMessage("Demo call completed");
+      setMessage(labels.demoCallDone);
     } else {
-      setMessage("Call dispatched");
+      setMessage(labels.callDispatched);
     }
     router.refresh();
   }
@@ -87,20 +92,29 @@ export function BorrowerActions({
         {busy ? labels.calling : labels.callNow}
       </Button>
       {message && (
-        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">{message}</p>
+        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">
+          {message}
+        </p>
       )}
 
-      <div className="rounded-2xl border border-ink-100 bg-white/70 p-4">
+      <div className="rounded-2xl border border-ink-100 bg-white/80 p-4">
         <Label htmlFor="followUp">{labels.followUp}</Label>
-        <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <Input
             id="followUp"
             type="date"
             value={followUp}
             onChange={(e) => setFollowUp(e.target.value)}
             dir="ltr"
+            className="sm:min-w-[11rem]"
           />
-          <Button type="button" variant="secondary" disabled={busy} onClick={saveFollowUp}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={saveFollowUp}
+            className="sm:shrink-0"
+          >
             {labels.saveFollowUp}
           </Button>
         </div>

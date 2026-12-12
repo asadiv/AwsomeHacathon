@@ -30,10 +30,18 @@ export default async function BorrowerProfilePage({ params }: Params) {
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href="/borrowers" className="text-sm font-semibold text-brand-700">
-            ← {t.common.back}
+          <Link
+            href="/borrowers"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700"
+          >
+            <span aria-hidden="true" className="rtl:rotate-180">
+              ←
+            </span>
+            {t.common.back}
           </Link>
-          <h1 className="mt-2 font-display text-3xl font-semibold">{borrower.name}</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold text-ink-950">
+            {borrower.name}
+          </h1>
           <p className="mt-1 font-mono text-sm text-ink-600" dir="ltr">
             {borrower.phoneNumber}
           </p>
@@ -45,12 +53,29 @@ export default async function BorrowerProfilePage({ params }: Params) {
         <Card className="space-y-4">
           <h2 className="font-display text-xl font-semibold">{t.profile.personal}</h2>
           <dl className="grid gap-3 sm:grid-cols-2">
-            <Item label={t.profile.amountBorrowed} value={formatPkr(Number(borrower.amountBorrowed), locale)} />
-            <Item label={t.profile.outstanding} value={formatPkr(Number(borrower.outstandingAmount), locale)} />
-            <Item label={t.profile.expected} value={formatDate(borrower.expectedRepaymentDate, locale)} />
+            <Item
+              label={t.profile.amountBorrowed}
+              value={formatPkr(Number(borrower.amountBorrowed), locale)}
+              ltr
+            />
+            <Item
+              label={t.profile.outstanding}
+              value={formatPkr(Number(borrower.outstandingAmount), locale)}
+              ltr
+            />
+            <Item
+              label={t.profile.expected}
+              value={formatDate(borrower.expectedRepaymentDate, locale)}
+            />
             <Item label={t.profile.added} value={formatDate(borrower.createdAt, locale)} />
-            <Item label={t.profile.currentStatus} value={borrowerStatusLabels[borrower.currentStatus][locale]} />
-            <Item label={t.profile.followUp} value={formatDate(borrower.nextFollowUpAt, locale)} />
+            <Item
+              label={t.profile.currentStatus}
+              value={borrowerStatusLabels[borrower.currentStatus][locale]}
+            />
+            <Item
+              label={t.profile.followUp}
+              value={formatDate(borrower.nextFollowUpAt, locale)}
+            />
           </dl>
         </Card>
 
@@ -67,6 +92,9 @@ export default async function BorrowerProfilePage({ params }: Params) {
               markPaid: t.profile.markPaid,
               delete: t.borrowers.delete,
               confirmDelete: t.borrowers.confirmDelete,
+              callFailed: t.profile.callFailed,
+              demoCallDone: t.profile.demoCallDone,
+              callDispatched: t.profile.callDispatched,
             }}
           />
         </Card>
@@ -155,15 +183,24 @@ export default async function BorrowerProfilePage({ params }: Params) {
                   <p className="mb-1 text-sm font-medium text-ink-600">
                     {t.profile.transcript}
                   </p>
-                  <div className="space-y-2 rounded-xl bg-ink-50 p-3 text-sm">
-                    {transcript.map((turn, idx) => (
-                      <p key={idx}>
-                        <span className="font-semibold text-brand-800">
-                          {turn.speaker}:
-                        </span>{" "}
-                        {turn.text}
-                      </p>
-                    ))}
+                  <div className="space-y-2 rounded-xl bg-ink-50 p-3 text-sm leading-7">
+                    {transcript.map((turn, idx) => {
+                      const speaker =
+                        turn.speaker === "agent" || turn.speaker === "assistant"
+                          ? t.profile.agent
+                          : turn.speaker === "caller" ||
+                              turn.speaker === "borrower"
+                            ? t.profile.caller
+                            : turn.speaker;
+                      return (
+                        <p key={idx}>
+                          <span className="font-semibold text-brand-800">
+                            {speaker}:
+                          </span>{" "}
+                          {turn.text}
+                        </p>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -181,11 +218,24 @@ export default async function BorrowerProfilePage({ params }: Params) {
   );
 }
 
-function Item({ label, value }: { label: string; value: string }) {
+function Item({
+  label,
+  value,
+  ltr,
+}: {
+  label: string;
+  value: string;
+  ltr?: boolean;
+}) {
   return (
-    <div className="rounded-xl bg-ink-50 px-3 py-2">
+    <div className="rounded-xl bg-ink-50 px-3 py-2.5">
       <dt className="text-xs text-ink-500">{label}</dt>
-      <dd className="mt-1 font-semibold text-ink-900">{value}</dd>
+      <dd
+        className="mt-1 font-semibold text-ink-900"
+        dir={ltr ? "ltr" : undefined}
+      >
+        {value}
+      </dd>
     </div>
   );
 }
